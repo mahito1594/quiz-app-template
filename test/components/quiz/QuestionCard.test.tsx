@@ -258,5 +258,33 @@ describe("QuestionCard", () => {
       expect(emElement).toBeTruthy();
       expect(emElement?.textContent).toBe("複数選択");
     });
+
+    it("問題文中の生の HTML は要素にならずテキストとして表示される", () => {
+      const htmlQuestion: Question = {
+        ...mockSingleQuestion,
+        question:
+          'before <script>alert("xss")</script> <img src="x" onerror="alert(1)"> after',
+      };
+
+      render(() => (
+        <QuestionCard
+          question={htmlQuestion}
+          questionNumber={1}
+          totalQuestions={5}
+          selectedOptions={[]}
+          isAnswered={false}
+        />
+      ));
+
+      const proseContainer = document.querySelector(".prose");
+      expect(proseContainer?.querySelector("script")).toBeNull();
+      expect(proseContainer?.querySelector("img")).toBeNull();
+      expect(proseContainer?.textContent).toContain(
+        '<script>alert("xss")</script>',
+      );
+      expect(proseContainer?.textContent).toContain(
+        '<img src="x" onerror="alert(1)">',
+      );
+    });
   });
 });

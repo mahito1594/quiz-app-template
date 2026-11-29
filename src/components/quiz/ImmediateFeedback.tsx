@@ -5,8 +5,8 @@ import {
   IconMoodSad,
 } from "@tabler/icons-solidjs";
 import { type Component, Show } from "solid-js";
-import { SolidMarkdown } from "solid-markdown";
 import type { Question } from "../../schema/quiz.js";
+import Markdown from "../Markdown.jsx";
 
 /**
  * ImmediateFeedbackコンポーネントの定数
@@ -119,7 +119,7 @@ const ImmediateFeedback: Component<ImmediateFeedbackProps> = (props) => {
         <div class="mb-6">
           <h3 class="text-lg font-semibold mb-3">解説</h3>
           <div class="prose prose-sm max-w-none bg-base-100 text-base-content p-4 rounded-lg">
-            <SolidMarkdown>{props.question.explanation}</SolidMarkdown>
+            <Markdown content={props.question.explanation} />
           </div>
         </div>
 
