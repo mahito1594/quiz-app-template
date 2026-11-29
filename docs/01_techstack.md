@@ -23,7 +23,9 @@
 
 ### 3.1 UIフレームワーク
 
-**採用: SolidJS**
+**採用: SolidJS 2**
+
+DOM への描画（`render`）と JSX の型は `@solidjs/web` が提供する。`tsconfig.app.json` の `jsxImportSource` も `@solidjs/web` を指す。
 
 **選定理由:**
 - **高パフォーマンス**: Virtual DOM不使用、コンパイル時最適化
@@ -53,7 +55,7 @@
 **選定理由:**
 - **超高速開発サーバー**: HMR対応
 - **最適化されたビルド**: GitHub Pages対応
-- **SolidJS統合**: 公式プラグインサポート
+- **SolidJS統合**: 公式プラグイン `@solidjs/vite-plugin` でサポート
 - **設定最小化**: ゼロコンフィグ思想
 
 ## 4. ルーティングライブラリ
@@ -69,15 +71,32 @@
 - **学習コスト低**: 直感的API、豊富なドキュメント
 
 **技術仕様:**
+
+ルートは `src/router.tsx` で config オブジェクトとして定義し、`hashHistory()` を渡して Hash routing にする。
+
 ```typescript
-import { HashRouter, Route } from '@solidjs/router'
+import { createRouter, hashHistory } from "@solidjs/router";
 
 // Hash routingでGitHub Pages SPA対応
-<HashRouter>
-  <Route path="/" component={CategoryList} />
-  <Route path="/quiz/:categoryId" component={Quiz} />
-</HashRouter>
+export const Router = createRouter({
+  history: hashHistory(),
+  routes: [
+    { path: "/", component: CategoryList },
+    { path: "/quiz/:categoryId", component: Quiz },
+    { path: "/review", component: Review },
+  ],
+});
+
+// 型付きの URL ビルダー。hashHistory の下では "#/review" のような href を返す
+export const { paths } = Router;
 ```
+
+- リンクは `<A>` コンポーネントではなく、`<a href={paths.review}>` のような通常のアンカーで書く。クリックは router がイベント委譲で処理する。
+- 共通レイアウトは `<Router>{(props) => <Layout {...props} />}</Router>` のように render-prop の children として渡す。
+- router 2.0.1 のリンク自動判定（`aria-current` / `data-active`）は、href のハッシュより前の pathname を現在のルートと比べる（`@solidjs/router` の `dist/index.js` の `setupLinkClaims`）。そのため `#/` で始まるハッシュ URL では正しく判定できない。
+  - `base` が `/quiz-app-template/`（`vite.config.ts`）のときは、どのリンクにも付かない。
+  - `base` を `/` にすると、ホーム画面では `#/` で始まるすべてのリンクに `aria-current="page"` が付いてしまう。
+  - ヘッダーの選択中表示は、この自動判定に頼らず `useLinkState` で判定して `btn-active` と `aria-current` を付けている（`src/App.tsx`）。
 
 #### TanStack Router（不採用）
 
@@ -222,12 +241,21 @@ import { createSignal, createStore } from "solid-js";
 const [currentQuestion, setCurrentQuestion] = createSignal(0);
 
 // 複雑な状態
-const [quizState, setQuizState] = createStore({
-    answers: [],
-    score: 0,
-    completedCategories: [],
+const [store, setStore] = createStore<QuizStore>({
+    progress: {},
+    reviewQuestions: [],
+});
+
+// setter には draft を受け取る関数を渡し、draft を直接書き換える
+setStore((s) => {
+    s.reviewQuestions.push(newReviewQuestion);
 });
 ```
+
+**SolidJS 2 の更新タイミング:**
+- setter で書いた値は、次のマイクロタスク（または `flush()`）まで読み取りに反映されない
+- setter に渡す draft は未反映の書き込みも含めた最新の状態を返す。そのため `src/stores/quiz-store.ts` では、更新に使う値を store ではなく draft から読む
+- ユニットテストで「操作してすぐ読む」場合は、読む前に `flush()` を呼ぶ
 
 ### 7.2 永続化戦略
 
@@ -237,11 +265,14 @@ const [quizState, setQuizState] = createStore({
 - ユーザー設定保存
 
 **実装方針:**
+
+`@solid-primitives/storage` の `makePersisted` で store を localStorage（キー `quiz-app-state`）に JSON として保存し、次回の読み込み時に復元する。
+
 ```typescript
-// 進捗自動保存
-createEffect(() => {
-    localStorage.setItem("quiz-progress", JSON.stringify(quizState));
-});
+const [store, setStore] = makePersisted(
+    createStore<QuizStore>({ progress: {}, reviewQuestions: [] }),
+    { name: "quiz-app-state", storage: localStorage },
+);
 ```
 
 ## 8. パフォーマンス最適化

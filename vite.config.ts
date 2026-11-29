@@ -1,7 +1,7 @@
 import yaml from "@modyfi/vite-plugin-yaml";
+import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import type { Plugin } from "vite";
-import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
 
 /**
@@ -35,11 +35,6 @@ export default defineConfig({
     environment: "happy-dom",
     setupFiles: "./test/setup.ts",
     include: ["test/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
-    server: {
-      deps: {
-        inline: ["@solidjs/router"],
-      },
-    },
     coverage: {
       include: ["src/**/*"],
       reporter: ["text", "html", "json-summary", "json"],

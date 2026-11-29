@@ -1,6 +1,7 @@
-import { A, useNavigate, useParams } from "@solidjs/router";
-import { type Component, createSignal, For, onMount, Show } from "solid-js";
+import { useNavigate, useParams } from "@solidjs/router";
+import { type Component, createSignal, For, onSettled, Show } from "solid-js";
 import { useQuizData } from "../context/QuizDataContext";
+import { paths } from "../router";
 import type { Category, Question } from "../schema/quiz.js";
 import type { QuizProgress } from "../stores/quiz-store.js";
 import { quizStateManager } from "../stores/quiz-store.js";
@@ -140,7 +141,7 @@ const QuizResult: Component = () => {
   };
 
   // 結果初期化
-  onMount(() => {
+  onSettled(() => {
     try {
       setError(null);
 
@@ -255,9 +256,9 @@ const QuizResult: Component = () => {
                 問を間違えました。復習リストに追加されているので、後で復習しましょう。
               </span>
               <div>
-                <A href="/review" class="btn btn-sm btn-warning">
+                <a href={paths.review} class="btn btn-sm btn-warning">
                   復習する
-                </A>
+                </a>
               </div>
             </div>
           </Show>
@@ -296,14 +297,14 @@ const QuizResult: Component = () => {
               再挑戦
             </button>
 
-            <A href="/" class="btn btn-outline btn-lg">
+            <a href={paths()} class="btn btn-outline btn-lg">
               ホームに戻る
-            </A>
+            </a>
 
             <Show when={incorrectAnswers() > 0}>
-              <A href="/review" class="btn btn-warning btn-lg">
+              <a href={paths.review} class="btn btn-warning btn-lg">
                 復習する
-              </A>
+              </a>
             </Show>
           </div>
 

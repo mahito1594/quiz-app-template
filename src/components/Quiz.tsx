@@ -2,8 +2,9 @@ import { useNavigate, useParams } from "@solidjs/router";
 import {
   type Component,
   createSignal,
+  flush,
   Match,
-  onMount,
+  onSettled,
   Show,
   Switch,
 } from "solid-js";
@@ -42,7 +43,7 @@ const Quiz: Component = () => {
   const [error, setError] = createSignal<string | null>(null);
 
   // クイズ初期化
-  onMount(() => {
+  onSettled(() => {
     try {
       setError(null);
 
@@ -131,6 +132,9 @@ const Quiz: Component = () => {
       setIsAnswered(false);
       setIsCorrect(false);
       setShowFeedback(false);
+      // Solid 2 はシグナルの書き込みを DOM に反映するのを後回しにする。flush() で選択肢カードを
+      // 描画し直してから、ref が指す新しい要素へスクロールする
+      flush();
       scrollTarget.scrollIntoView({ behavior: "smooth" });
     }
   };

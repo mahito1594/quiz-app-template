@@ -66,7 +66,7 @@ describe("NotFound", () => {
 
       const homeLink = screen.getByText("🏠 ホーム - カテゴリ一覧");
       expect(homeLink).toBeInTheDocument();
-      expect(homeLink.closest("a")).toHaveAttribute("href", "/");
+      expect(homeLink.closest("a")).toHaveAttribute("href", "#/");
     });
 
     it("should render review link", () => {
@@ -78,7 +78,7 @@ describe("NotFound", () => {
 
       const reviewLink = screen.getByText("📚 復習モード");
       expect(reviewLink).toBeInTheDocument();
-      expect(reviewLink.closest("a")).toHaveAttribute("href", "/review");
+      expect(reviewLink.closest("a")).toHaveAttribute("href", "#/review");
     });
 
     it("should render main home button", () => {
@@ -90,7 +90,7 @@ describe("NotFound", () => {
 
       const homeButton = screen.getByText("ホームに戻る");
       expect(homeButton).toBeInTheDocument();
-      expect(homeButton.closest("a")).toHaveAttribute("href", "/");
+      expect(homeButton.closest("a")).toHaveAttribute("href", "#/");
     });
   });
 

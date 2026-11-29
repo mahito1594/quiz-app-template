@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@solidjs/testing-library";
+import type { JSX } from "@solidjs/web";
 import userEvent from "@testing-library/user-event";
-import type { JSX, ParentComponent } from "solid-js";
+import type { ParentComponent } from "solid-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuizDataProvider } from "../../src/context/QuizDataContext";
 
@@ -331,6 +332,40 @@ describe("Quiz Component", () => {
       });
     });
 
+    it("次の問題へ進むと、表示中の選択肢カードへスクロールする", async () => {
+      const user = userEvent.setup();
+      // jsdom は scrollIntoView を実装していないため、呼び出された要素を記録するスタブを置く
+      const scrolledElements: Element[] = [];
+      const scrollIntoView = vi.fn(function (this: Element) {
+        scrolledElements.push(this);
+      });
+      Element.prototype.scrollIntoView = scrollIntoView;
+
+      try {
+        renderWithTestData(() => <Quiz />);
+
+        await waitFor(() => {
+          expect(screen.getByText("選択肢A")).toBeInTheDocument();
+        });
+
+        await user.click(screen.getByRole("button", { name: /選択肢A/ }));
+        await user.click(screen.getByText("回答する"));
+        await waitFor(() => {
+          expect(screen.getByText("次の問題")).toBeInTheDocument();
+        });
+        await user.click(screen.getByText("次の問題"));
+
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        // 画面から外れた前の問題の要素ではなく、2問目の選択肢を含む要素へスクロールする
+        const [target] = scrolledElements;
+        expect(target.isConnected).toBe(true);
+        expect(target).toHaveTextContent("選択肢D");
+      } finally {
+        // biome-ignore lint/suspicious/noExplicitAny: テスト用に追加したスタブを取り除く
+        delete (Element.prototype as any).scrollIntoView;
+      }
+    });
+
     it("最終問題の場合、結果画面へ遷移する", async () => {
       const user = userEvent.setup();
 
@@ -403,7 +438,7 @@ describe("Quiz Component", () => {
   });
 
   describe("表示状態", () => {
-    // ローディング状態のテストは、SolidJSのonMountが即座に実行されるため省略
+    // ローディング状態のテストは、初期化処理（onSettled）が描画直後に完了するため省略
     // 実際のローディング状態は統合テストまたはE2Eテストで確認
 
     it("問題番号と総問題数が表示される", async () => {

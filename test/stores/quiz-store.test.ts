@@ -34,6 +34,11 @@ describe("QuizStateManager", () => {
   // 動的インポートでモック後にモジュールを読み込み
   // biome-ignore lint/suspicious/noExplicitAny: テストでの動的インポート型定義のため許容
   let QuizStateManager: any;
+  // Solid 2 では setStore で書いた値が次のマイクロタスクまで読み取りに反映されない。
+  // アプリでは書き込みと読み取りが別のイベントで起きるため、テストでは読み取りの前に
+  // flush() を呼んで、保留中の書き込みを反映させる。
+  // vi.resetModules() 後の store と同じ solid-js インスタンスの flush を使う。
+  let flush: () => void;
 
   beforeEach(async () => {
     // モジュールキャッシュをクリア
@@ -42,17 +47,21 @@ describe("QuizStateManager", () => {
     // 動的インポートで状態管理システムを読み込み
     const module = await import("../../src/stores/quiz-store.js");
     QuizStateManager = module.quizStateManager;
+    ({ flush } = await import("solid-js"));
   });
 
   describe("初期化", () => {
     it("新規インスタンス作成時にデフォルト値が設定される", () => {
+      flush();
       expect(QuizStateManager.storeData.progress).toEqual({});
+      flush();
       expect(QuizStateManager.storeData.reviewQuestions).toEqual([]);
     });
   });
 
   describe("クイズ開始", () => {
     it("新規カテゴリでクイズを開始できる", () => {
+      flush();
       const progress = QuizStateManager.startQuiz("programming", 10);
 
       expect(progress).toEqual({
@@ -65,6 +74,7 @@ describe("QuizStateManager", () => {
 
     it("既存の未完了進捗がある場合は継続する", () => {
       // 最初にクイズを開始
+      flush();
       QuizStateManager.startQuiz("programming", 10);
 
       // 進捗を進める
@@ -80,6 +90,7 @@ describe("QuizStateManager", () => {
       });
 
       // 再度開始した場合、継続される
+      flush();
       const resumed = QuizStateManager.startQuiz("programming", 10);
 
       expect(resumed.currentQuestionIndex).toBe(1);
@@ -88,6 +99,7 @@ describe("QuizStateManager", () => {
 
     it("完了済みのクイズを開始すると新規進捗が作成される", () => {
       // クイズを完了させる
+      flush();
       QuizStateManager.startQuiz("programming", 10);
       QuizStateManager.submitAnswer({
         categoryId: "programming",
@@ -101,6 +113,7 @@ describe("QuizStateManager", () => {
       }); // 1問だけなので完了
 
       // 再度開始
+      flush();
       const restarted = QuizStateManager.startQuiz("programming", 1);
 
       expect(restarted.currentQuestionIndex).toBe(0);
@@ -110,6 +123,7 @@ describe("QuizStateManager", () => {
 
     it("回答数が総問題数と等しい場合も新規進捗が作成される", () => {
       // 2問のクイズを開始
+      flush();
       QuizStateManager.startQuiz("programming", 2);
 
       // 2問回答（completedAtは設定されていない状態）
@@ -127,6 +141,7 @@ describe("QuizStateManager", () => {
       });
 
       // 再度開始すると新規進捗が作成される
+      flush();
       const restarted = QuizStateManager.startQuiz("programming", 2);
 
       expect(restarted.currentQuestionIndex).toBe(0);
@@ -135,6 +150,7 @@ describe("QuizStateManager", () => {
 
     it("currentQuestionIndexが総問題数以上の場合も新規進捗が作成される", () => {
       // 2問のクイズを開始
+      flush();
       QuizStateManager.startQuiz("programming", 2);
 
       // 問題を進めすぎた状態を作る
@@ -148,6 +164,7 @@ describe("QuizStateManager", () => {
       });
 
       // 再度開始すると新規進捗が作成される
+      flush();
       const restarted = QuizStateManager.startQuiz("programming", 2);
 
       expect(restarted.currentQuestionIndex).toBe(0);
@@ -157,6 +174,7 @@ describe("QuizStateManager", () => {
 
   describe("回答記録", () => {
     beforeEach(() => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
     });
 
@@ -175,6 +193,7 @@ describe("QuizStateManager", () => {
         timestamp: expect.any(String),
       });
 
+      flush();
       const progress = QuizStateManager.getCategoryProgress("programming");
       expect(progress?.answers).toHaveLength(1);
       expect(progress?.answers[0]).toEqual(answer);
@@ -192,6 +211,7 @@ describe("QuizStateManager", () => {
       expect(answer.selectedOptions).toEqual([2]);
 
       // 復習対象に追加されるか確認
+      flush();
       const reviewQuestions = QuizStateManager.getReviewQuestions();
       expect(reviewQuestions).toHaveLength(1);
       expect(reviewQuestions[0]).toEqual({
@@ -223,6 +243,7 @@ describe("QuizStateManager", () => {
 
   describe("問題進行", () => {
     beforeEach(() => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
     });
 
@@ -232,6 +253,7 @@ describe("QuizStateManager", () => {
         totalQuestions: 10,
       });
 
+      flush();
       const progress = QuizStateManager.getCategoryProgress("programming");
       expect(progress?.currentQuestionIndex).toBe(1);
     });
@@ -242,6 +264,7 @@ describe("QuizStateManager", () => {
         totalQuestions: 1,
       });
 
+      flush();
       const progress = QuizStateManager.getCategoryProgress("programming");
       expect(progress?.completedAt).toBeDefined();
       expect(typeof progress?.completedAt).toBe("string");
@@ -257,12 +280,14 @@ describe("QuizStateManager", () => {
       });
 
       // この時点でcurrentQuestionIndexは0のまま、answersは1つ
+      flush();
       const progressBeforeResume =
         QuizStateManager.getCategoryProgress("programming");
       expect(progressBeforeResume?.currentQuestionIndex).toBe(0);
       expect(progressBeforeResume?.answers).toHaveLength(1);
 
       // ホームに戻った後、続きから再開
+      flush();
       const resumedProgress = QuizStateManager.startQuiz("programming", 10);
 
       // currentQuestionIndexがanswers.lengthと同期されて1になるべき
@@ -273,6 +298,7 @@ describe("QuizStateManager", () => {
 
   describe("復習機能", () => {
     beforeEach(() => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
     });
 
@@ -293,6 +319,7 @@ describe("QuizStateManager", () => {
         correctOptions: [1],
       });
 
+      flush();
       const reviewQuestions = QuizStateManager.getReviewQuestions();
       expect(reviewQuestions).toHaveLength(1);
       expect(reviewQuestions[0].errorCount).toBe(2);
@@ -306,6 +333,7 @@ describe("QuizStateManager", () => {
         selectedOptions: [2],
         correctOptions: [1],
       });
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(1);
 
       // 復習で正解
@@ -313,12 +341,14 @@ describe("QuizStateManager", () => {
         categoryId: "programming",
         questionIndex: 0,
       });
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(0);
     });
   });
 
   describe("正答率計算", () => {
     beforeEach(() => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
     });
 
@@ -343,11 +373,13 @@ describe("QuizStateManager", () => {
         correctOptions: [3],
       }); // 正解
 
+      flush();
       const accuracy = QuizStateManager.calculateAccuracy("programming");
       expect(accuracy).toBeCloseTo(66.67, 1);
     });
 
     it("回答がない場合は0%を返す", () => {
+      flush();
       const accuracy = QuizStateManager.calculateAccuracy("programming");
       expect(accuracy).toBe(0);
     });
@@ -355,6 +387,7 @@ describe("QuizStateManager", () => {
 
   describe("進捗リセット", () => {
     beforeEach(() => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
       QuizStateManager.submitAnswer({
         categoryId: "programming",
@@ -367,9 +400,11 @@ describe("QuizStateManager", () => {
     it("カテゴリの進捗を完全にリセットできる", () => {
       QuizStateManager.resetCategoryProgress("programming");
 
+      flush();
       expect(
         QuizStateManager.getCategoryProgress("programming"),
       ).toBeUndefined();
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(0);
     });
   });
@@ -377,6 +412,7 @@ describe("QuizStateManager", () => {
   describe("復習モードでの進捗カウント問題 (Issue #28)", () => {
     beforeEach(() => {
       // 2問のクイズを開始
+      flush();
       QuizStateManager.startQuiz("programming", 2);
 
       // 問題1を不正解
@@ -408,6 +444,7 @@ describe("QuizStateManager", () => {
 
     it("復習モードで回答しても進捗カウント（answers.length）は増加しない", () => {
       // 初期状態確認: 2問回答済み
+      flush();
       const initialProgress =
         QuizStateManager.getCategoryProgress("programming");
       expect(initialProgress?.answers).toHaveLength(2);
@@ -421,6 +458,7 @@ describe("QuizStateManager", () => {
       });
 
       // BUG: 現在は進捗に追加されてしまう（3/2の状態）
+      flush();
       const afterReviewProgress =
         QuizStateManager.getCategoryProgress("programming");
 
@@ -430,6 +468,7 @@ describe("QuizStateManager", () => {
 
     it("復習モードで正解しても元の進捗の正答率計算は変わらない", () => {
       // 初期正答率確認: 2問中1問正解 = 50%
+      flush();
       const initialAccuracy = QuizStateManager.calculateAccuracy("programming");
       expect(initialAccuracy).toBe(50.0);
 
@@ -442,6 +481,7 @@ describe("QuizStateManager", () => {
       });
 
       // 期待される挙動: 復習での正解は元の進捗の正答率には影響しない
+      flush();
       const afterReviewAccuracy =
         QuizStateManager.calculateAccuracy("programming");
 
@@ -451,6 +491,7 @@ describe("QuizStateManager", () => {
 
     it("復習で正解した場合、復習対象からは除外される（既存の正しい挙動）", () => {
       // 復習対象が1つあることを確認
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(1);
 
       // 復習で正解（submitReviewAnswerは自動的に復習完了をマークする）
@@ -462,12 +503,14 @@ describe("QuizStateManager", () => {
       });
 
       // 復習対象から除外されることを確認（これは正しく動作している）
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(0);
     });
   });
 
   describe("LocalStorage連携", () => {
     it("データがLocalStorageに永続化される", () => {
+      flush();
       QuizStateManager.startQuiz("programming", 10);
       QuizStateManager.submitAnswer({
         categoryId: "programming",
@@ -477,9 +520,11 @@ describe("QuizStateManager", () => {
       });
 
       // setItemが呼ばれていることを確認（@solid-primitives/storageが内部で使用）
+      flush();
       expect(localStorageMock.setItem).toHaveBeenCalled();
 
       // 状態が正しく保存されていることを確認
+      flush();
       const progress = QuizStateManager.getCategoryProgress("programming");
       expect(progress).toBeDefined();
       expect(progress?.answers).toHaveLength(1);
@@ -489,6 +534,7 @@ describe("QuizStateManager", () => {
   describe("updateReviewListOnCompletion", () => {
     it("全問正解の場合、復習リストがクリアされる", () => {
       // 初期設定: 2問のクイズで1問不正解
+      flush();
       QuizStateManager.startQuiz("math", 2);
 
       // 問題1を不正解
@@ -508,9 +554,11 @@ describe("QuizStateManager", () => {
       });
 
       // 復習リストに1問あることを確認
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(1);
 
       // クイズを再開して全問正解
+      flush();
       QuizStateManager.startQuiz("math", 2);
 
       // 問題1を正解
@@ -533,11 +581,13 @@ describe("QuizStateManager", () => {
       QuizStateManager.updateReviewListOnCompletion("math");
 
       // 復習リストがクリアされていることを確認
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(0);
     });
 
     it("不正解がある場合、復習リストが新しい不正解問題で更新される", () => {
       // 初期設定: 2問のクイズで問題1を不正解
+      flush();
       QuizStateManager.startQuiz("science", 2);
 
       // 問題1を不正解
@@ -557,11 +607,13 @@ describe("QuizStateManager", () => {
       });
 
       // 復習リストに問題1があることを確認
+      flush();
       const initialReview = QuizStateManager.getReviewQuestions();
       expect(initialReview).toHaveLength(1);
       expect(initialReview[0].questionIndex).toBe(0);
 
       // クイズを再開して今度は問題2を不正解
+      flush();
       QuizStateManager.startQuiz("science", 2);
 
       // 問題1を正解
@@ -584,6 +636,7 @@ describe("QuizStateManager", () => {
       QuizStateManager.updateReviewListOnCompletion("science");
 
       // 復習リストが問題2のみになっていることを確認
+      flush();
       const updatedReview = QuizStateManager.getReviewQuestions();
       expect(updatedReview).toHaveLength(1);
       expect(updatedReview[0].questionIndex).toBe(1);
@@ -591,6 +644,7 @@ describe("QuizStateManager", () => {
 
     it("他のカテゴリの復習リストには影響しない", () => {
       // カテゴリ1で不正解
+      flush();
       QuizStateManager.startQuiz("category1", 1);
       QuizStateManager.submitAnswer({
         categoryId: "category1",
@@ -600,6 +654,7 @@ describe("QuizStateManager", () => {
       });
 
       // カテゴリ2で不正解
+      flush();
       QuizStateManager.startQuiz("category2", 1);
       QuizStateManager.submitAnswer({
         categoryId: "category2",
@@ -609,9 +664,11 @@ describe("QuizStateManager", () => {
       });
 
       // 両カテゴリの復習リストがあることを確認
+      flush();
       expect(QuizStateManager.getReviewQuestions()).toHaveLength(2);
 
       // カテゴリ1を再実施して全問正解
+      flush();
       QuizStateManager.startQuiz("category1", 1);
       QuizStateManager.submitAnswer({
         categoryId: "category1",
@@ -624,6 +681,7 @@ describe("QuizStateManager", () => {
       QuizStateManager.updateReviewListOnCompletion("category1");
 
       // カテゴリ2の復習リストは残っていることを確認
+      flush();
       const remainingReview = QuizStateManager.getReviewQuestions();
       expect(remainingReview).toHaveLength(1);
       expect(remainingReview[0].categoryId).toBe("category2");

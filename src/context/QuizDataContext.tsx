@@ -48,8 +48,6 @@ export const QuizDataProvider: ParentComponent<QuizDataProviderProps> = (
   };
 
   return (
-    <QuizDataContext.Provider value={contextValue}>
-      {props.children}
-    </QuizDataContext.Provider>
+    <QuizDataContext value={contextValue}>{props.children}</QuizDataContext>
   );
 };

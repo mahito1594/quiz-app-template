@@ -1,5 +1,5 @@
-import { A } from "@solidjs/router";
 import { type Component, Match, Show, Switch } from "solid-js";
+import { paths } from "../router";
 import type { Category } from "../schema/quiz.js";
 
 /**
@@ -74,19 +74,19 @@ const CategoryCard: Component<CategoryCardProps> = (props) => {
         <div class="card-actions justify-end mt-4">
           <Switch>
             <Match when={props.progress.isCompleted}>
-              <A href={`/quiz/${props.category.id}`} class="btn btn-primary">
+              <a href={paths.quiz(props.category.id)} class="btn btn-primary">
                 最初から
-              </A>
+              </a>
             </Match>
             <Match when={props.progress.hasProgress}>
-              <A href={`/quiz/${props.category.id}`} class="btn btn-primary">
+              <a href={paths.quiz(props.category.id)} class="btn btn-primary">
                 続きから
-              </A>
+              </a>
             </Match>
             <Match when={!props.progress.hasProgress}>
-              <A href={`/quiz/${props.category.id}`} class="btn btn-primary">
+              <a href={paths.quiz(props.category.id)} class="btn btn-primary">
                 開始
-              </A>
+              </a>
             </Match>
           </Switch>
         </div>

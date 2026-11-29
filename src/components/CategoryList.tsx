@@ -1,6 +1,6 @@
-import { A } from "@solidjs/router";
 import { type Component, For, Show } from "solid-js";
 import { useQuizData } from "../context/QuizDataContext";
+import { paths } from "../router";
 import { quizStateManager } from "../stores/quiz-store.js";
 import CategoryCard from "./CategoryCard.js";
 
@@ -79,9 +79,9 @@ const CategoryList: Component = () => {
               問あります。
             </p>
             <div class="card-actions justify-end">
-              <A href="/review" class="btn btn-warning-content">
+              <a href={paths.review} class="btn btn-warning-content">
                 復習する
-              </A>
+              </a>
             </div>
           </div>
         </div>
