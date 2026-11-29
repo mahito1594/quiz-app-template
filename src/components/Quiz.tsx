@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@solidjs/router";
-import { IconAlertCircle } from "@tabler/icons-solidjs";
 import {
   type Component,
   createSignal,
@@ -11,6 +10,7 @@ import {
 import { useQuizData } from "../context/QuizDataContext";
 import type { Category, Question } from "../schema/quiz.js";
 import { quizStateManager } from "../stores/quiz-store.js";
+import { IconAlertCircle } from "./icons.jsx";
 import AnswerOptions from "./quiz/AnswerOptions.jsx";
 import ImmediateFeedback from "./quiz/ImmediateFeedback.jsx";
 import QuestionCard from "./quiz/QuestionCard.jsx";

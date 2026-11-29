@@ -352,7 +352,7 @@ describe("ImmediateFeedback", () => {
 
       const arrowIcon = screen.getByLabelText("矢印");
       expect(arrowIcon).toBeInTheDocument();
-      // @tabler/icons-solidjs のアイコンクラスが適用されているか確認
+      // Tabler Icons 互換のアイコンクラス（src/components/icons.tsx）が適用されているか確認
       expect(arrowIcon).toHaveClass("tabler-icon-arrow-right");
     });
   });

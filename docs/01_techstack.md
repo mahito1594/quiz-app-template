@@ -148,17 +148,19 @@ Hash版: /#/quiz/category1
 
 ### 5.4 Markdown処理
 
-**採用: solid-markdown（最新版）**
+**採用: micromark**
 
 **選定理由:**
-- SolidJS専用実装
-- 解説文レンダリングに最適
-- セキュリティ考慮済み
+- **UIフレームワーク非依存**: Markdown を HTML 文字列に変換するだけなので、SolidJS のメジャーバージョンに縛られない
+- **CommonMark準拠**: 問題文・解説で使う記法（強調、リスト、インラインコード、コードブロック、リンク）をすべて扱える
+- **安全な既定値**: 生の HTML を既定でテキストとして表示し、URL のプロトコルを許可リストで制限している（10.2 参照）
 
-**バージョン管理詳細:**
-- v2.0.14でサーバーサイドバンドル問題が発生していた（`debug`モジュールエラー）
-- 回避策の発見により最新版使用が可能に
-- 参考: [GitHub Issue #33](https://github.com/andi23rosca/solid-markdown/issues/33#issuecomment-2612454745)
+**実装詳細:**
+- `src/components/Markdown.tsx` が `micromark(content)` の結果を `innerHTML` で描画する
+- オプションは渡さない。GFM 拡張（表、取り消し線など）は使っていない
+
+**不採用:**
+- solid-markdown: peer dependency が `solid-js: ^1.6.0`（2.1.1 時点）で、SolidJS 2 に対応していない
 
 ### 5.5 Markdownタイポグラフィスタイリング
 
@@ -293,9 +295,14 @@ Directory: dist/ (build output)
 
 ### 10.2 XSS対策
 
-**Markdown処理:**
-- solid-markdownのサニタイズ機能活用
-- 外部リンク安全性確認
+**Markdown処理:**（既定値の出典: micromark の README の Options 節）
+- micromark の既定値（`allowDangerousHtml: false`）により、生の HTML は要素にならずテキストとして表示される
+- micromark の既定値（`allowDangerousProtocol: false`）により、URL のプロトコルは許可リストで制限される。許可リストにないプロトコルの URL は空になる（`javascript:` を防ぐ）
+  - リンク：`http`、`https`、`mailto`、`irc`、`ircs`、`xmpp`（`tel:` なども空になる）
+  - 画像：`http`、`https`
+  - 相対 URL はそのまま残る
+  - 許可リストの出典：`micromark/lib/compile.js` の `protocolHref` と `protocolSource`
+- この 2 つのオプションは有効にしない（`innerHTML` で描画するため、有効にすると XSS を許す）
 
 ## 11. 開発環境セットアップ
 
@@ -420,12 +427,6 @@ function parseQuiz(data: unknown): QuizData {
 - **制約**: `check`関数のエラーメッセージ関数でデータアクセス不可
 - **対策**: 汎用的エラーメッセージの使用
 - **回避**: 早期バリデーション終了時のundefined対策
-
-### 15.2 solid-markdownの課題
-
-- **課題**: v2.0.14でサーバーサイドバンドル問題
-- **解決**: コミュニティ回避策の発見・適用
-- **学習**: バージョン管理の柔軟性の重要性
 
 ## 16. まとめ
 

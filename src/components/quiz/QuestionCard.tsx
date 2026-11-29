@@ -1,6 +1,6 @@
 import { type Component, Show } from "solid-js";
-import { SolidMarkdown } from "solid-markdown";
 import type { Question } from "../../schema/quiz.js";
+import Markdown from "../Markdown.jsx";
 
 export type QuestionCardProps = {
   /** 問題データ */
@@ -69,7 +69,7 @@ const QuestionCard: Component<QuestionCardProps> = (props) => {
         <div class="mb-6">
           <h2 class="text-xl font-semibold mb-3">問題文</h2>
           <div class="prose prose-sm max-w-none">
-            <SolidMarkdown>{props.question.question}</SolidMarkdown>
+            <Markdown content={props.question.question} />
           </div>
         </div>
 
