@@ -45,6 +45,7 @@ SPAデプロイメント対応のため Hash routing を採用（GitHub Pages �
 - `src/schema/quiz.ts` - valibotによる型安全パーサー
 - `src/lib/quiz-loader.ts` - YAML問題データのロード
 - `src/context/QuizDataContext.tsx` - 問題データのプロバイダー
+- `src/router.tsx` - ルート定義と型付き URL ビルダー（`paths`）
 - `src/stores/quiz-store.ts` - LocalStorage永続化付き状態管理
 - `src/components/` - メインコンポーネント群
 - `src/components/Markdown.tsx` - micromarkによるMarkdown表示
@@ -65,6 +66,13 @@ TDD採用。
 - **統合テスト**: RouterWrapperによる実際のルーティング検証
 
 ## 技術的制約事項
+
+### SolidJS 2 の制約
+
+- store・signal の setter で書いた値は、次のマイクロタスク（または `flush()`）まで読み取りに反映されない
+- `setStore` には draft を受け取る関数を渡す。`setStore({ ... })` のようにオブジェクトを渡すと例外になる
+- ユニットテストで書き込み直後に読む場合は `flush()` を呼ぶ
+- リンクは `src/router.tsx` の `paths` を使った `<a href={paths.xxx}>` で書く
 
 ### valibotの制約
 

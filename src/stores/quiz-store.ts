@@ -1,5 +1,5 @@
 import { makePersisted } from "@solid-primitives/storage";
-import { createStore, type StoreReturn } from "solid-js/store";
+import { createStore } from "solid-js";
 
 /**
  * 問題への回答データ
@@ -92,7 +92,12 @@ type SubmitReviewAnswerParams = {
 };
 
 // LocalStorageを使用したクイズ状態管理システム
-const [store, setStore] = makePersisted<QuizStore, StoreReturn<QuizStore>>(
+//
+// Solid 2 では、setStore で書いた値は次のマイクロタスク（または flush()）まで
+// store の読み取りに反映されない。一方、setStore に渡す draft は未反映の書き込みも
+// 含めた最新の状態を返す。同じ同期処理の中で書いた直後の値をもとに更新しても
+// 古い値で上書きしないよう、更新に使う値は store ではなく draft から読む。
+const [store, setStore] = makePersisted(
   createStore<QuizStore>({
     progress: {},
     reviewQuestions: [],
@@ -139,35 +144,42 @@ const checkAnswer = (selected: number[], correct: number[]): boolean => {
  * @param questionIndex - 問題インデックス（0-based）
  */
 const addToReview = (categoryId: string, questionIndex: number): void => {
-  const existing = store.reviewQuestions.find(
-    (q) => q.categoryId === categoryId && q.questionIndex === questionIndex,
-  );
+  const now = new Date().toISOString();
 
-  if (existing) {
-    // 既存の復習問題の回数を増やす
-    const updatedReviewQuestions = store.reviewQuestions.map((q) =>
-      q.categoryId === categoryId && q.questionIndex === questionIndex
-        ? {
-            ...q,
-            errorCount: q.errorCount + 1,
-            lastErrorAt: new Date().toISOString(),
-          }
-        : q,
+  setStore((s) => {
+    const existing = s.reviewQuestions.find(
+      (q) => q.categoryId === categoryId && q.questionIndex === questionIndex,
     );
 
-    setStore({ reviewQuestions: updatedReviewQuestions });
-  } else {
-    // 新規復習問題として追加
-    const newReviewQuestion: ReviewQuestion = {
-      categoryId,
-      questionIndex,
-      errorCount: 1,
-      lastErrorAt: new Date().toISOString(),
-    };
+    if (existing) {
+      // 既存の復習問題の回数を増やす
+      existing.errorCount += 1;
+      existing.lastErrorAt = now;
+    } else {
+      // 新規復習問題として追加
+      s.reviewQuestions.push({
+        categoryId,
+        questionIndex,
+        errorCount: 1,
+        lastErrorAt: now,
+      });
+    }
+  });
+};
 
-    setStore({
-      reviewQuestions: [...store.reviewQuestions, newReviewQuestion],
-    });
+/**
+ * 条件に合う復習対象問題を draft から取り除く内部関数
+ * @param reviewQuestions - setStore の draft の reviewQuestions
+ * @param predicate - 取り除く問題なら true を返す関数
+ */
+const removeReviewQuestions = (
+  reviewQuestions: ReviewQuestion[],
+  predicate: (q: ReviewQuestion) => boolean,
+): void => {
+  for (let i = reviewQuestions.length - 1; i >= 0; i--) {
+    if (predicate(reviewQuestions[i])) {
+      reviewQuestions.splice(i, 1);
+    }
   }
 };
 
@@ -229,8 +241,8 @@ export const quizStateManager = {
       lastUpdated: new Date().toISOString(),
     };
 
-    setStore({
-      progress: { ...store.progress, [categoryId]: newProgress },
+    setStore((s) => {
+      s.progress[categoryId] = newProgress;
     });
     return newProgress;
   },
@@ -254,18 +266,12 @@ export const quizStateManager = {
     };
 
     // 進捗に回答を追加
-    const currentProgress = this.getCategoryProgress(categoryId);
-    if (currentProgress) {
-      const updatedProgress = {
-        ...currentProgress,
-        answers: [...currentProgress.answers, answer],
-        lastUpdated: timestamp,
-      };
-
-      setStore({
-        progress: { ...store.progress, [categoryId]: updatedProgress },
-      });
-    }
+    setStore((s) => {
+      const progress = s.progress[categoryId];
+      if (!progress) return;
+      progress.answers.push(answer);
+      progress.lastUpdated = timestamp;
+    });
 
     // 不正解の場合は復習対象に追加
     if (!isCorrect) {
@@ -281,22 +287,18 @@ export const quizStateManager = {
    */
   nextQuestion(params: NextQuestionParams): void {
     const { categoryId, totalQuestions } = params;
-    const progress = this.getCategoryProgress(categoryId);
-
-    if (!progress) return;
-
-    const nextIndex = progress.currentQuestionIndex + 1;
     const timestamp = new Date().toISOString();
 
-    const updatedProgress = {
-      ...progress,
-      currentQuestionIndex: nextIndex,
-      lastUpdated: timestamp,
-      ...(nextIndex >= totalQuestions && { completedAt: timestamp }),
-    };
+    setStore((s) => {
+      const progress = s.progress[categoryId];
+      if (!progress) return;
 
-    setStore({
-      progress: { ...store.progress, [categoryId]: updatedProgress },
+      const nextIndex = progress.currentQuestionIndex + 1;
+      progress.currentQuestionIndex = nextIndex;
+      progress.lastUpdated = timestamp;
+      if (nextIndex >= totalQuestions) {
+        progress.completedAt = timestamp;
+      }
     });
   },
 
@@ -313,12 +315,13 @@ export const quizStateManager = {
    */
   markReviewComplete(params: MarkReviewCompleteParams): void {
     const { categoryId, questionIndex } = params;
-    const updatedReviewQuestions = store.reviewQuestions.filter(
-      (q) =>
-        !(q.categoryId === categoryId && q.questionIndex === questionIndex),
-    );
 
-    setStore({ reviewQuestions: updatedReviewQuestions });
+    setStore((s) => {
+      removeReviewQuestions(
+        s.reviewQuestions,
+        (q) => q.categoryId === categoryId && q.questionIndex === questionIndex,
+      );
+    });
   },
 
   /**
@@ -339,17 +342,15 @@ export const quizStateManager = {
    * @param categoryId - リセットするカテゴリのID
    */
   resetCategoryProgress(categoryId: string): void {
-    // 進捗から削除
-    const { [categoryId]: _, ...remainingProgress } = store.progress;
+    setStore((s) => {
+      // 進捗から削除
+      delete s.progress[categoryId];
 
-    // 復習対象からも削除
-    const updatedReviewQuestions = store.reviewQuestions.filter(
-      (q) => q.categoryId !== categoryId,
-    );
-
-    setStore({
-      progress: remainingProgress,
-      reviewQuestions: updatedReviewQuestions,
+      // 復習対象からも削除
+      removeReviewQuestions(
+        s.reviewQuestions,
+        (q) => q.categoryId === categoryId,
+      );
     });
   },
 
@@ -394,27 +395,27 @@ export const quizStateManager = {
    * @param categoryId - 完了したカテゴリのID
    */
   updateReviewListOnCompletion(categoryId: string): void {
-    const progress = this.getCategoryProgress(categoryId);
-    if (!progress) return;
+    setStore((s) => {
+      const progress = s.progress[categoryId];
+      if (!progress) return;
 
-    // そのカテゴリの既存の復習リストを削除
-    const otherReviewQuestions = store.reviewQuestions.filter(
-      (q) => q.categoryId !== categoryId,
-    );
+      // そのカテゴリの既存の復習リストを削除
+      removeReviewQuestions(
+        s.reviewQuestions,
+        (q) => q.categoryId === categoryId,
+      );
 
-    // 不正解だった問題を新しい復習リストとして追加
-    const newReviewQuestions: ReviewQuestion[] = progress.answers
-      .filter((answer) => !answer.isCorrect)
-      .map((answer) => ({
-        categoryId,
-        questionIndex: answer.questionIndex,
-        errorCount: 1,
-        lastErrorAt: answer.timestamp,
-      }));
-
-    // 復習リストを更新
-    setStore({
-      reviewQuestions: [...otherReviewQuestions, ...newReviewQuestions],
+      // 不正解だった問題を新しい復習リストとして追加
+      for (const answer of progress.answers) {
+        if (!answer.isCorrect) {
+          s.reviewQuestions.push({
+            categoryId,
+            questionIndex: answer.questionIndex,
+            errorCount: 1,
+            lastErrorAt: answer.timestamp,
+          });
+        }
+      }
     });
   },
 } as const;

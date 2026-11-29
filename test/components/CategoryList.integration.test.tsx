@@ -118,7 +118,7 @@ describe("CategoryList Integration", () => {
 
       const reviewLink = screen.getByText("復習する");
       expect(reviewLink).toBeInTheDocument();
-      expect(reviewLink.closest("a")).toHaveAttribute("href", "/review");
+      expect(reviewLink.closest("a")).toHaveAttribute("href", "#/review");
     });
   });
 

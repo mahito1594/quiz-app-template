@@ -1,5 +1,5 @@
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
+import { paths } from "../router";
 
 /**
  * 404 Not Foundコンポーネント
@@ -22,20 +22,23 @@ const NotFound: Component = () => {
         <div class="card-body">
           <h3 class="card-title justify-center text-xl">利用可能なページ</h3>
           <div class="space-y-3">
-            <A href="/" class="btn btn-outline btn-block justify-start">
+            <a href={paths()} class="btn btn-outline btn-block justify-start">
               🏠 ホーム - カテゴリ一覧
-            </A>
-            <A href="/review" class="btn btn-outline btn-block justify-start">
+            </a>
+            <a
+              href={paths.review}
+              class="btn btn-outline btn-block justify-start"
+            >
               📚 復習モード
-            </A>
+            </a>
           </div>
         </div>
       </div>
 
       <div>
-        <A href="/" class="btn btn-primary btn-lg">
+        <a href={paths()} class="btn btn-primary btn-lg">
           ホームに戻る
-        </A>
+        </a>
       </div>
     </div>
   );

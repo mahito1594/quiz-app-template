@@ -1,39 +1,58 @@
-import { A, HashRouter, Route } from "@solidjs/router";
-import type { Component, ParentComponent } from "solid-js";
-
-// コンポーネントインポート
-import CategoryList from "./components/CategoryList";
-import NotFound from "./components/NotFound";
-import Quiz from "./components/Quiz";
-import QuizResult from "./components/QuizResult";
-import Review from "./components/Review";
+import { type RouteSectionProps, useLinkState } from "@solidjs/router";
+import type { Component } from "solid-js";
+import { paths, Router } from "./router";
 
 /**
  * レイアウトコンポーネント
  * ヘッダー、フッター、メインコンテンツエリアを提供
  */
-const Layout: ParentComponent = (props) => {
+const Layout: Component<RouteSectionProps> = (props) => {
+  // @solidjs/router 2.0.1 のリンク自動判定（aria-current / data-active）は
+  // href の pathname を見るため、"#/..." のハッシュ URL では働かない。
+  // ヘッダーのリンクは useLinkState で判定して自前で付ける。
+  const homeLink = useLinkState(() => paths());
+  const reviewLink = useLinkState(() => paths.review);
+  const ariaCurrent = (link: { current: () => boolean }) =>
+    link.current() ? "page" : undefined;
+
   return (
     <div class="min-h-screen flex flex-col">
       {/* ヘッダーナビゲーション */}
       <header class="bg-base-200 px-8 py-4 border-b border-base-300">
         <nav class="flex items-center justify-between">
           <div>
-            <A href="/" class="text-2xl font-bold text-primary no-underline">
+            <a
+              href={paths()}
+              class="text-2xl font-bold text-primary no-underline"
+              aria-current={ariaCurrent(homeLink)}
+            >
               問題集アプリ
-            </A>
+            </a>
           </div>
           <div class="flex gap-4">
-            <A href="/" class="btn btn-ghost btn-sm" activeClass="btn-active">
+            {/*
+              @solidjs/router 1 の <A activeClass> は前方一致で判定していたため、
+              "/" へのリンクはどのページでも選択中の見た目になっていた。
+              router 2 はルートへのリンクを完全一致でしか選択中にしないので、
+              従来の見た目を保つために btn-active を常に付けている。
+            */}
+            <a
+              href={paths()}
+              class="btn btn-ghost btn-sm btn-active"
+              aria-current={ariaCurrent(homeLink)}
+            >
               ホーム
-            </A>
-            <A
-              href="/review"
-              class="btn btn-ghost btn-sm"
-              activeClass="btn-active"
+            </a>
+            <a
+              href={paths.review}
+              aria-current={ariaCurrent(reviewLink)}
+              class={[
+                "btn btn-ghost btn-sm",
+                { "btn-active": reviewLink.active() },
+              ]}
             >
               復習
-            </A>
+            </a>
           </div>
         </nav>
       </header>
@@ -64,16 +83,7 @@ const Layout: ParentComponent = (props) => {
  * Hash routingでSPA対応
  */
 const App: Component = () => {
-  return (
-    <HashRouter root={Layout}>
-      <Route path="/" component={CategoryList} />
-      <Route path="/category/:categoryId" component={CategoryList} />
-      <Route path="/quiz/:categoryId" component={Quiz} />
-      <Route path="/quiz/:categoryId/result" component={QuizResult} />
-      <Route path="/review" component={Review} />
-      <Route path="/*all" component={NotFound} />
-    </HashRouter>
-  );
+  return <Router>{(props) => <Layout {...props} />}</Router>;
 };
 
 export default App;

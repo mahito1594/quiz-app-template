@@ -1,6 +1,7 @@
-import { A, useNavigate } from "@solidjs/router";
-import { type Component, createSignal, For, onMount, Show } from "solid-js";
+import { useNavigate } from "@solidjs/router";
+import { type Component, createSignal, For, onSettled, Show } from "solid-js";
 import { useQuizData } from "../context/QuizDataContext";
+import { paths } from "../router";
 import type { Category, Question } from "../schema/quiz.js";
 import type { ReviewQuestion } from "../stores/quiz-store.js";
 import { quizStateManager } from "../stores/quiz-store.js";
@@ -78,7 +79,7 @@ const Review: Component = () => {
   const [error, setError] = createSignal<string | null>(null);
 
   // 復習データの初期化
-  onMount(() => {
+  onSettled(() => {
     try {
       setError(null);
 
@@ -282,9 +283,9 @@ const Review: Component = () => {
               />
               <span>素晴らしい！復習対象の問題はありません。</span>
               <div>
-                <A href="/" class="btn btn-sm">
+                <a href={paths()} class="btn btn-sm">
                   ホームに戻る
-                </A>
+                </a>
               </div>
             </div>
           </Show>
@@ -419,9 +420,9 @@ const Review: Component = () => {
       {/* ホームに戻るボタン */}
       <Show when={!error()}>
         <div class="text-center">
-          <A href="/" class="btn btn-outline">
+          <a href={paths()} class="btn btn-outline">
             ホームに戻る
-          </A>
+          </a>
         </div>
       </Show>
     </div>

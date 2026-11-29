@@ -96,7 +96,7 @@ const AnswerOptions: Component<AnswerOptionsProps> = (props) => {
                 class={getOptionClasses(index())}
                 onClick={() => handleOptionClick(index())}
                 disabled={props.isAnswered}
-                aria-pressed={isSelected()}
+                aria-pressed={isSelected() ? "true" : "false"}
                 aria-label={`${optionLabel()}${isSelected() ? " (選択済み)" : ""}`}
                 aria-describedby={
                   props.isAnswered ? undefined : "selection-help"

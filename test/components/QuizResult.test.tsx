@@ -105,7 +105,7 @@ describe("QuizResult", () => {
       // ホームに戻るリンクが正しいhrefを持っていることを確認
       const homeLink = screen.getByRole("link", { name: "ホームに戻る" });
       expect(homeLink).toBeInTheDocument();
-      expect(homeLink).toHaveAttribute("href", "/");
+      expect(homeLink).toHaveAttribute("href", "#/");
     });
 
     it("should render retry button", () => {
@@ -157,7 +157,7 @@ describe("QuizResult", () => {
 
       // 復習リンクが正しいhrefを持っていることを確認
       reviewLinks.forEach((link) => {
-        expect(link).toHaveAttribute("href", "/review");
+        expect(link).toHaveAttribute("href", "#/review");
       });
     });
 

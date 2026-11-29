@@ -127,7 +127,7 @@ describe("CategoryCard", () => {
       expect(startLink).toBeInTheDocument();
       expect(startLink.closest("a")).toHaveAttribute(
         "href",
-        "/quiz/test-category",
+        "#/quiz/test-category",
       );
     });
 
@@ -168,7 +168,7 @@ describe("CategoryCard", () => {
       expect(resumeLink).toBeInTheDocument();
       expect(resumeLink.closest("a")).toHaveAttribute(
         "href",
-        "/quiz/test-category",
+        "#/quiz/test-category",
       );
     });
 
@@ -209,7 +209,7 @@ describe("CategoryCard", () => {
       expect(retryLink).toBeInTheDocument();
       expect(retryLink.closest("a")).toHaveAttribute(
         "href",
-        "/quiz/test-category",
+        "#/quiz/test-category",
       );
     });
 
