@@ -1,11 +1,11 @@
+import { type Component, Show } from "solid-js";
+import type { Question } from "../../schema/quiz.js";
 import {
   IconArrowRight,
   IconBulb,
   IconConfetti,
   IconMoodSad,
-} from "@tabler/icons-solidjs";
-import { type Component, Show } from "solid-js";
-import type { Question } from "../../schema/quiz.js";
+} from "../icons.jsx";
 import Markdown from "../Markdown.jsx";
 
 /**

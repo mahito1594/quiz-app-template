@@ -48,6 +48,7 @@ SPAデプロイメント対応のため Hash routing を採用（GitHub Pages �
 - `src/stores/quiz-store.ts` - LocalStorage永続化付き状態管理
 - `src/components/` - メインコンポーネント群
 - `src/components/Markdown.tsx` - micromarkによるMarkdown表示
+- `src/components/icons.tsx` - Tabler Iconsのパスを使ったSVGアイコン
 - `src/components/quiz/` - クイズ関連サブコンポーネント
 
 ### テストファイル

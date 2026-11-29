@@ -1,6 +1,6 @@
-import { IconCheck, IconX } from "@tabler/icons-solidjs";
 import { type Component, For, Show } from "solid-js";
 import type { Question } from "../../schema/quiz.js";
+import { IconCheck, IconX } from "../icons.jsx";
 
 export type AnswerOptionsProps = {
   /** 問題データ */
@@ -115,7 +115,6 @@ const AnswerOptions: Component<AnswerOptionsProps> = (props) => {
                               size={20}
                               aria-label="不正解"
                               title="不正解"
-                              stroke-width={3}
                             />
                           </Show>
                         }
@@ -125,7 +124,6 @@ const AnswerOptions: Component<AnswerOptionsProps> = (props) => {
                           size={20}
                           aria-label="正解"
                           title="正解"
-                          stroke-width={3}
                         />
                       </Show>
                     </span>

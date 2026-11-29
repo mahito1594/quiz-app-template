@@ -1,4 +1,9 @@
 import { A, useNavigate, useParams } from "@solidjs/router";
+import { type Component, createSignal, For, onMount, Show } from "solid-js";
+import { useQuizData } from "../context/QuizDataContext";
+import type { Category, Question } from "../schema/quiz.js";
+import type { QuizProgress } from "../stores/quiz-store.js";
+import { quizStateManager } from "../stores/quiz-store.js";
 import {
   IconAlertCircle,
   IconAlertTriangle,
@@ -6,12 +11,7 @@ import {
   IconConfetti,
   IconTarget,
   IconThumbUp,
-} from "@tabler/icons-solidjs";
-import { type Component, createSignal, For, onMount, Show } from "solid-js";
-import { useQuizData } from "../context/QuizDataContext";
-import type { Category, Question } from "../schema/quiz.js";
-import type { QuizProgress } from "../stores/quiz-store.js";
-import { quizStateManager } from "../stores/quiz-store.js";
+} from "./icons.jsx";
 
 /**
  * 問題詳細表示コンポーネント

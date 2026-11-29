@@ -216,9 +216,6 @@ importers:
       '@solidjs/testing-library':
         specifier: ^0.8.10
         version: 0.8.10(@solidjs/router@1.0.3(solid-js@1.9.20))(solid-js@1.9.20)
-      '@tabler/icons-solidjs':
-        specifier: ^3.34.1
-        version: 3.53.0(solid-js@1.9.20)
       '@tailwindcss/typography':
         specifier: ^0.5.16
         version: 0.5.20(tailwindcss@4.3.5)
@@ -697,14 +694,6 @@ packages:
     peerDependenciesMeta:
       '@solidjs/router':
         optional: true
-
-  '@tabler/icons-solidjs@3.53.0':
-    resolution: {integrity: sha512-kaj0KoB6wx5OGoaDwo0ufkQ0fXyVJh7o3Pvm7CZ0oK3nLl9GiIvZtvSGqYcbvP5DWLUkldVyiU6T5lHHUgXnsQ==}
-    peerDependencies:
-      solid-js: ^1.4.7
-
-  '@tabler/icons@3.53.0':
-    resolution: {integrity: sha512-7V77PESErZob7+Ie4ibDs9tjRoMmZyjr3RpxRK3KLJejwggzxrkhVunbQ7xGYewjwdUyPc6dHpMvvft0prkkzQ==}
 
   '@tailwindcss/node@4.3.5':
     resolution: {integrity: sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g==}
@@ -2282,13 +2271,6 @@ snapshots:
       solid-js: 1.9.20
     optionalDependencies:
       '@solidjs/router': 1.0.3(solid-js@1.9.20)
-
-  '@tabler/icons-solidjs@3.53.0(solid-js@1.9.20)':
-    dependencies:
-      '@tabler/icons': 3.53.0
-      solid-js: 1.9.20
-
-  '@tabler/icons@3.53.0': {}
 
   '@tailwindcss/node@4.3.5':
     dependencies:
