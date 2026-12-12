@@ -8,6 +8,9 @@ import { defineConfig } from "vitest/config";
  * @modyfi/vite-plugin-yaml の transform フックに moduleType: 'js' を付与するラッパー。
  * Vite 8 (Rolldown) はファイル拡張子からモジュールタイプを自動検出するため、
  * .yaml を JS に変換するプラグインは明示的に moduleType を指定する必要がある。
+ *
+ * transform フックの第3引数 options は Vite 8.4.2 以降で必須になったため、
+ * 受け取った値をそのまま内側の transform に渡す。
  */
 function yamlWithModuleType(): Plugin {
   const inner = yaml();
@@ -18,8 +21,8 @@ function yamlWithModuleType(): Plugin {
   return {
     ...inner,
     name: "yaml-with-module-type",
-    async transform(code, id) {
-      const result = await innerTransform?.call(this, code, id);
+    async transform(code, id, options) {
+      const result = await innerTransform?.call(this, code, id, options);
       if (result && typeof result === "object" && "code" in result) {
         return { ...result, moduleType: "js" };
       }
