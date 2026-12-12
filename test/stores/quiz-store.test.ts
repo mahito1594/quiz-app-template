@@ -509,7 +509,7 @@ describe("QuizStateManager", () => {
   });
 
   describe("LocalStorage連携", () => {
-    it("データがLocalStorageに永続化される", () => {
+    it("データがLocalStorageに永続化される", async () => {
       flush();
       QuizStateManager.startQuiz("programming", 10);
       QuizStateManager.submitAnswer({
@@ -520,7 +520,11 @@ describe("QuizStateManager", () => {
       });
 
       // setItemが呼ばれていることを確認（@solid-primitives/storageが内部で使用）
+      // store の永続化は @solid-primitives/storage が onFlush 経由で行い、
+      // onFlush は次の microtask で実行される。flush() だけでは反映されないため、
+      // microtask を 1 つ待ってから検証する。
       flush();
+      await Promise.resolve();
       expect(localStorageMock.setItem).toHaveBeenCalled();
 
       // 状態が正しく保存されていることを確認
