@@ -13,10 +13,7 @@ import type { Result } from "../util/types";
  * Error types for quiz loading operations
  */
 export type QuizLoadErrorType =
-  | "FILE_NOT_FOUND"
-  | "PARSE_ERROR"
-  | "VALIDATION_ERROR"
-  | "UNKNOWN_ERROR";
+  "FILE_NOT_FOUND" | "PARSE_ERROR" | "VALIDATION_ERROR" | "UNKNOWN_ERROR";
 
 /**
  * Custom error class for quiz loading failures.
